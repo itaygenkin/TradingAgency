@@ -37,7 +37,7 @@ class PerformanceValidator:
         )
 
         try:
-            response = self.agent.llm.invoke(prompt)
+            response = self.agent.structured_llm.invoke(prompt)
             if not response:
                 raise Exception()
 

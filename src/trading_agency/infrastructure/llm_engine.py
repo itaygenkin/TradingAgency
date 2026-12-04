@@ -14,7 +14,7 @@ logger = get_logger("market_agent")
 
 
 def _get_used_model_name(response_metadata: dict) -> str:
-    return response_metadata.get("model_name") or response_metadata.get("model") or response_metadata.get("name") or "Unknown"
+    return response_metadata.get("model_name") or response_metadata.get("model") or "Unknown"
 
 
 class MarketAnalystAgent:

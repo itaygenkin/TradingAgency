@@ -7,6 +7,20 @@ class TestCleanReport(unittest.TestCase):
     def test_escapes_dollar_signs(self):
         result = clean_report("$100 and $200")
         self.assertEqual(result, "\\$100 and \\$200")
+
+    def test_converts_escaped_newlines_to_markdown_line_breaks(self):
+        report = r"# Daily Report\n\nPrice: $100"
+
+        result = clean_report(report)
+
+        self.assertEqual(result, "# Daily Report\n\nPrice: \\$100")
+
+    def test_converts_escaped_windows_newlines_to_markdown_line_breaks(self):
+        report = r"# Daily Report\r\n\r\nSummary"
+
+        result = clean_report(report)
+
+        self.assertEqual(result, "# Daily Report\n\nSummary")
     
     def test_removes_data_summary_and_following_content(self):
         report = "Content\nDATA_SUMMARY\nMore content with $ sign and \\$ sign as well."

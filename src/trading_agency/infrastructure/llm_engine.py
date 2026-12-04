@@ -52,7 +52,7 @@ class MarketAnalystAgent:
             parsed = response["parsed"]
             raw_response = response["raw"]
             parsing_error = response["parsing_error"]
-            if parsing_error is not None or parsed is None:
+            if parsed is None or parsing_error is not None:
                 raise MarketDataError(f"couldn't parse structured market analysis from LLM response: {parsing_error}")
 
             content = MarketAnalysisContent.model_validate(parsed)

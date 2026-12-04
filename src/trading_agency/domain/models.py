@@ -26,6 +26,16 @@ class MarketAnalysisContent(BaseModel):
     )
 
 
+class PerformanceEvaluationContent(BaseModel):
+    """Structured fields returned when evaluating a completed prediction."""
+    is_correct: bool = Field(description="Whether the predicted market direction was correct.")
+    confidence_score: int = Field(
+        ge=0,
+        le=100,
+        description="Accuracy score from 0 to 100.",
+    )
+
+
 class MarketAnalysisResponse(MarketAnalysisContent):
     """Validated structured result with the model that produced it."""
     model_used: str

@@ -13,10 +13,6 @@ from src.trading_agency.utils.logger import get_logger
 logger = get_logger("market_agent")
 
 
-def _get_used_model_name(response_metadata: dict) -> str:
-    return response_metadata.get("model_name") or response_metadata.get("model") or "Unknown"
-
-
 class MarketAnalystAgent:
     def __init__(self, llm: Optional[BaseChatModel] = None):
         """initializes the AI Analyst with the Gemini model"""
@@ -69,7 +65,7 @@ class MarketAnalystAgent:
 
             response_metadata = getattr(raw_response, "response_metadata", {}) or {}
             used_model = response_metadata.get("model_name", "Unknown")
-            used_model = _get_used_model_name(response_metadata)
+            logger.info(f"llm model used for analysis: {used_model}")
             return MarketAnalysisResponse(**content.model_dump(), model_used=used_model)
         except (KeyError, AttributeError, TypeError, ValidationError) as e:
             raise MarketDataError("couldn't parse structured market analysis from LLM response") from e

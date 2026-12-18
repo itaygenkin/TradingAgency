@@ -1,8 +1,6 @@
-from typing import Any, Optional
-
-from src.trading_agency.domain.models import Prediction, MarketPerformance
+from src.trading_agency.domain.models import MarketPerformance, PerformanceEvaluationContent, Prediction
 from src.trading_agency.domain.result import Result, EvaluationValue, ResultStatus
-from src.trading_agency.infrastructure.llm_engine import MarketAnalystAgent
+from src.trading_agency.infrastructure.llm_factory import get_analysis_model
 from src.trading_agency.config import VALIDATION_LOG_FILE
 from src.trading_agency.utils.logger import get_logger
 
@@ -12,7 +10,7 @@ logger = get_logger("ValidationService", log_file=VALIDATION_LOG_FILE)
 
 class PerformanceValidator:
     def __init__(self):
-        self.agent = MarketAnalystAgent()
+        self.structured_llm = get_analysis_model(PerformanceEvaluationContent)
 
     def evaluate(self, prediction: Prediction, actual_data: MarketPerformance) -> Result[EvaluationValue]:
         """
@@ -32,41 +30,33 @@ class PerformanceValidator:
             f"Criteria:\n"
             f"1. Was the direction (Bullish/Bearish/Neutral) correct based on the actual move?\n"
             f"2. Provide a confidence score between 0 and 100 based on accuracy.\n\n"
-            f"Return only a comma-separated string in this format: [True/False], [Score]\n"
-            f"Example: True, 85"
+            f"Return the result using the requested structured fields."
         )
 
         try:
-            response = self.agent.llm.invoke(prompt)
-            if not response:
-                raise Exception()
+            response = self.structured_llm.invoke(prompt)
+            if not isinstance(response, dict):
+                raise ValueError("Unexpected structured LLM response format")
+            if response.get("parsing_error") is not None:
+                raise ValueError(
+                    f"Could not parse structured evaluation: {response['parsing_error']}"
+                )
+            if response.get("parsed") is None:
+                raise ValueError("LLM returned an empty structured evaluation")
 
-            result_text = PerformanceValidator.extract_text(response.content)
+            parsed = PerformanceEvaluationContent.model_validate(response["parsed"])
 
-            # parsing the llm response
-            parts = result_text.split(",")
-            is_correct = parts[0].strip().lower() == "true"
-            score = int(parts[1].strip())
+            logger.info(f"audit result for {ticker}: Correct: {parsed.is_correct}, Score: {parsed.confidence_score}")
 
-            logger.info(f"audit result for {ticker}: Correct: {is_correct}, Score: {score}")
-            return Result(status=ResultStatus.SUCCESS,
-                          value=EvaluationValue(is_correct=is_correct, confidence_score=score))
+            return Result(
+                status=ResultStatus.SUCCESS,
+                value=EvaluationValue(
+                    is_correct=parsed.is_correct,
+                    confidence_score=parsed.confidence_score,
+                ),
+            )
         except Exception as e:
             logger.error(f"failed to evaluate performance for {ticker}: {e}")
             # default fallback in case of llm error
             return Result(status=ResultStatus.FAILURE, msg="Failed to evaluate performance")
-
-    @staticmethod
-    def extract_text(response_content: Any) -> Optional[str]:
-        if isinstance(response_content, str):
-            if "text" in response_content:
-                index = response_content.find("text")
-                return response_content[index + 1:].strip()
-            return response_content
-        elif isinstance(response_content, list) and len(response_content) > 0:
-            return response_content[0]["text"]
-        elif isinstance(response_content, dict):
-            return response_content["text"]
-        else:
-            raise ValueError("Unexpected LLM response format")
 

@@ -20,7 +20,6 @@ class Result(Generic[T]):
             assert self.msg is not None, "Error message is required for failed results"
 
     def is_success(self) -> bool:
-        assert self.value is not None
         return self.status == ResultStatus.SUCCESS
 
 

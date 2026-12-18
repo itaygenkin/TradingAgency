@@ -26,6 +26,9 @@ def clean_report(report: str) -> str:
     if end_of_report >= 0:
         report = report[:end_of_report]
 
+    if r"\n" in report and "\n" not in report:
+        report = report.replace(r"\r\n", "\n").replace(r"\n", "\n").replace(r"\r", "\n")
+
     return report.replace("$", "\\$")
 
 

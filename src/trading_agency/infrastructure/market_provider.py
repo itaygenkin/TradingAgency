@@ -7,6 +7,7 @@ import pandas_market_calendars as mcal
 import yfinance as yf
 import pandas as pd
 from langchain_community.tools import DuckDuckGoSearchRun
+from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 
 from src.trading_agency.celery_app import celery_app
 from src.trading_agency.domain.models import MarketSnapshot, MarketPerformance
@@ -18,7 +19,7 @@ logger = get_logger("market_tools", debug_level=10)
 
 
 class MarketProvider:
-    _search_tool = DuckDuckGoSearchRun()
+    _search_tool = DuckDuckGoSearchRun(api_wrapper=DuckDuckGoSearchAPIWrapper(region="us-en"))
 
     @staticmethod
     def get_premarket_data(tickers: list[str]) -> list[MarketSnapshot]:

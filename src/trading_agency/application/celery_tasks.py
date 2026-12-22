@@ -10,13 +10,13 @@ logger = get_logger("CeleryTasks")
 
 
 @celery_app.task(name="celery_tasks.validate_single_prediction", bind=True, max_retries=3)
-def validate_single_prediction_task(self, pred: dict):
+def validate_single_prediction_task(self, pred: dict, trade_date: str):
     prediction: Prediction = Prediction(**pred)
     ticker: str = prediction.ticker
     logger.info(f"[Celery] starting EOD validation task for {ticker}.")
 
     try:
-        market_results = MarketProvider.get_actual_market_performance_for_single_ticker(ticker)
+        market_results = MarketProvider.get_actual_market_performance_for_single_ticker(ticker, trade_date)
         if not market_results or not market_results.is_success():
             logger.warning(f"[Celery] could not fetch EOD market data for {ticker}")
             return
@@ -33,7 +33,8 @@ def validate_single_prediction_task(self, pred: dict):
                  actual_data.actual_change_pct,
                  evaluation.value.is_correct,
                  evaluation.value.confidence_score,
-                 ticker,)
+                 ticker,
+                 trade_date)
             ]
             db.bulk_update_evening_validation(update_data)
             logger.info(f"[Celery] successfully validated and updated prediction for {ticker}")

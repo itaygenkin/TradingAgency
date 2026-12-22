@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from datetime import date
 from unittest.mock import patch
 
 import pytest
@@ -67,7 +68,7 @@ class TestTradingPipelineIntegration:
 
         # trigger Celery task asynchronously (Testing Broker connection)
         task = validate_single_prediction_task.apply_async(
-            args=[asdict(sample_prediction)],
+            args=[asdict(sample_prediction), date.today().isoformat()],
             countdown=2
         )
 
@@ -98,7 +99,8 @@ class TestTradingPipelineIntegration:
             mock_actual_performance.actual_change_pct,
             eval_result.value.is_correct,
             eval_result.value.confidence_score,
-            sample_prediction.ticker
+            sample_prediction.ticker,
+            date.today().isoformat(),
         )]
         db.bulk_update_evening_validation(update_data)
 
@@ -112,9 +114,10 @@ class TestTradingPipelineIntegration:
     )
     def test_validate_prediction_retry_on_empty_data(self, mock_get_performance, mock_retry, sample_prediction):
         mock_get_performance.side_effect = ValueError("no market data")
+        trade_date = date.today().isoformat()
 
         with pytest.raises(Retry):
-            validate_single_prediction_task(sample_prediction)
+            validate_single_prediction_task(asdict(sample_prediction), trade_date)
 
-        mock_get_performance.assert_called_once_with(sample_prediction.ticker)
+        mock_get_performance.assert_called_once_with(sample_prediction.ticker, trade_date)
         mock_retry.assert_called_once()

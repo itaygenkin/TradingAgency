@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import time
 from typing import Optional
 
@@ -124,19 +124,24 @@ class MarketProvider:
         return Result(status=ResultStatus.SUCCESS, value=stock_performance)
 
     @staticmethod
-    def get_actual_market_performance_for_single_ticker(ticker: str) -> Result[MarketPerformance]:
+    def get_actual_market_performance_for_single_ticker(ticker: str, trade_date: str | date) -> Result[MarketPerformance]:
         stock  = yf.Ticker(ticker)
-        df = stock.history(period="2d", interval="1d")
+        target_date = date.fromisoformat(trade_date) if isinstance(trade_date, str) else trade_date
+        df = stock.history(
+            start=target_date.isoformat(),
+            end=(target_date + timedelta(days=1)).isoformat(),
+            interval="1d",
+        )
         return MarketProvider._build_market_performance_from_yf(ticker, df)
 
     @staticmethod
-    def get_actual_market_performance(tickers: list[str]) -> list[Result[MarketPerformance]]:
+    def get_actual_market_performance(tickers: list[str], trade_date: str | date) -> list[Result[MarketPerformance]]:
         logger.info(f"fetching actual market performance for {len(tickers)} stocks")
 
         results: list[Result[MarketPerformance]] = []
         for ticker in tickers:
             try:
-                results.append(MarketProvider.get_actual_market_performance_for_single_ticker(ticker))
+                results.append(MarketProvider.get_actual_market_performance_for_single_ticker(ticker, trade_date))
             except Exception as e:
                 logger.error(f"error validating performance for {ticker}: {str(e)}")
                 raise celery_app.TaskError(f"error validating performance for {ticker}: {str(e)}")

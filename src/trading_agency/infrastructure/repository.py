@@ -86,18 +86,26 @@ class MarketRepository:
                 confidence_score = %s,
                 status = 'COMPLETED',
                 updated_at = date_trunc('minute', CURRENT_TIMESTAMP)
-            WHERE ticker = %s AND trade_date = CURRENT_DATE;
+            WHERE ticker = %s AND trade_date = %s;
         """
+        valid_updates = [row for row in update_data_list if len(row) == 6]
+        skipped_count = len(update_data_list) - len(valid_updates)
+        if skipped_count:
+            logger.warning(f"skipping {skipped_count} audit updates without enough data; "
+                           f"processing {len(valid_updates)} valid updates")
+        if not valid_updates:
+            return
+
         try:
             with self._get_connection() as conn:
                 with conn.cursor() as cur:
-                    execute_batch(cur, query, update_data_list)
+                    execute_batch(cur, query, valid_updates)
                     total_updated = cur.rowcount
                     conn.commit()
 
-                    logger.info(f"successfully updated {total_updated} audit records out of {len(update_data_list)}")
+                    logger.info(f"successfully updated {total_updated} audit records out of {len(valid_updates)}")
         except psycopg2.Error as e:
-            logger.error(f"failed to update {len(update_data_list)} audit records. {e}")
+            logger.error(f"failed to update {len(valid_updates)} audit records. {e}")
             raise
 
     def get_pending_predictions(self) -> dict[str, Prediction]:

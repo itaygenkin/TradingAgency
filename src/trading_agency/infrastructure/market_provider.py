@@ -108,7 +108,7 @@ class MarketProvider:
 
     @staticmethod
     def _build_market_performance_from_yf(ticker: str, df: pd.DataFrame) -> Result[MarketPerformance]:
-        if df is None or df.empty:
+        if df.empty:
             logger.warning(f"no end-of-day data for {ticker} validation")
             return Result(status=ResultStatus.FAILURE, msg=f"no historical data found for {ticker}")
 
